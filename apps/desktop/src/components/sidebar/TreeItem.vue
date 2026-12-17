@@ -2143,7 +2143,8 @@ function onKeydown(event: KeyboardEvent) {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 0;
+  /* Keep the row tint behind labels inside display: contents wrappers. */
+  z-index: -1;
   background-color: var(--tree-connection-row-bg);
   border-radius: inherit;
   pointer-events: none;
@@ -2186,7 +2187,7 @@ function onKeydown(event: KeyboardEvent) {
   /* Bound to the scroller's own width instead of -9999px so this can't inflate scrollWidth. */
   width: 100%;
   width: max(100%, 100cqw);
-  z-index: 0;
+  z-index: -1;
   background-color: var(--tree-table-search-row-bg);
   pointer-events: none;
 }
@@ -2231,8 +2232,6 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 .tree-item-connection-tint.tree-item-active::before {
-  /* Keep the selection tint behind labels inside display: contents wrappers. */
-  z-index: -1;
   background-color: var(--tree-selection-bg);
   box-shadow: var(--tree-selection-ring);
 }

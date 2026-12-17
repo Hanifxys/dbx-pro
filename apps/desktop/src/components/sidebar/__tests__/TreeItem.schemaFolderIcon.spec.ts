@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { createApp, defineComponent, h, nextTick, reactive, type App } from "vue";
+import { parse } from "vue/compiler-sfc";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import TreeItem from "@/components/sidebar/TreeItem.vue";
@@ -255,5 +258,23 @@ describe("TreeItem modern naming & hierarchy", () => {
     defaultSchema = false;
     const sysSchemaContainer = await mountTreeItem({ id: "conn-1:app:pg_catalog", label: "pg_catalog", type: "schema", connectionId: "conn-1", database: "app", schema: "pg_catalog" }, 2);
     expect(sysSchemaContainer.querySelector<HTMLElement>("[data-node-id]")?.classList.contains("opacity-55")).toBe(true);
+  });
+
+  it("keeps connection tint and search backdrop pseudo-elements behind display: contents wrappers", () => {
+    const { descriptor } = parse(readFileSync(resolve(process.cwd(), "apps/desktop/src/components/sidebar/TreeItem.vue"), "utf8"));
+    const styleText = descriptor.styles.map((style) => style.content).join("\n");
+
+    const tintRule = styleText.match(/\.tree-item-connection-tint\s*\{([^}]*)\}/)?.[1] ?? "";
+    const tintBeforeRule = styleText.match(/\.tree-item-connection-tint::before\s*\{([^}]*)\}/)?.[1] ?? "";
+    const searchRule = styleText.match(/\.tree-table-search-control\s*\{([^}]*)\}/)?.[1] ?? "";
+    const searchBeforeRule = styleText.match(/\.tree-table-search-control::before\s*\{([^}]*)\}/)?.[1] ?? "";
+
+    expect(tintRule).toMatch(/\bisolation\s*:\s*isolate\b/);
+    expect(tintBeforeRule).toMatch(/\bz-index\s*:\s*-1\b/);
+    expect(tintBeforeRule).not.toMatch(/\bz-index\s*:\s*0\b/);
+
+    expect(searchRule).toMatch(/\bisolation\s*:\s*isolate\b/);
+    expect(searchBeforeRule).toMatch(/\bz-index\s*:\s*-1\b/);
+    expect(searchBeforeRule).not.toMatch(/\bz-index\s*:\s*0\b/);
   });
 });
