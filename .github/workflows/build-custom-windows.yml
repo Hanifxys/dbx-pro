@@ -1,0 +1,109 @@
+name: Build Custom DBX Pro (Windows x64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_mcp:
+        description: "Also rebuild dbx-mcp.exe (adds ~15-20m; off by default for fast UI-only builds)"
+        type: boolean
+        default: false
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+
+concurrency:
+  group: build-custom-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "32"
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: "1"
+      CARGO_PROFILE_RELEASE_DEBUG: "0"
+      CARGO_PROFILE_RELEASE_STRIP: "none"
+      RUSTFLAGS: "-C link-arg=/STACK:8388608"
+      NODE_OPTIONS: "--max-old-space-size=6144"
+
+    steps:
+      - name: Speed up Windows Rust builds (exclude build dirs from Defender)
+        shell: pwsh
+        run: |
+          try {
+            Add-MpPreference -ExclusionPath 'D:\a', "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup" -ErrorAction SilentlyContinue
+            Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
+          } catch {}
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Detect whether Rust MCP sources changed
+        id: changes
+        shell: pwsh
+        run: |
+          $buildMcp = "${{ github.event.inputs.build_mcp }}" -eq "true"
+          if (-not $buildMcp -and "${{ github.event_name }}" -eq "push") {
+            $changed = git diff --name-only HEAD~1 HEAD 2>$null
+            if ($changed -match "^crates/dbx-mcp/|^crates/dbx-core/src/ai/mcp_catalog\.rs") {
+              $buildMcp = $true
+            }
+          }
+          echo "build_mcp=$($buildMcp.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Pro UI unit tests
+        run: pnpm vitest run apps/desktop/src/lib/pro/__tests__/proFeatures.spec.ts apps/desktop/src/lib/pro/__tests__/proFeaturesBatch2.spec.ts
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@1.97.1
+
+      - name: Cache Cargo registry & target
+        uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+
+      - name: Build DBX Pro Desktop Installer (NSIS .exe)
+        run: pnpm tauri build --bundles nsis --config src-tauri/tauri.custom-unsigned.conf.json
+
+      - name: Build Custom DBX Pro MCP Binary (dbx-mcp.exe)
+        if: steps.changes.outputs.build_mcp == 'true'
+        run: cargo build --release -p dbx-mcp --bin dbx-mcp
+
+      - name: Upload DBX Pro Windows Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: DBX-Pro-Windows-x64-Setup
+          path: |
+            target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+
+      - name: Upload Custom DBX Pro MCP Binary
+        if: steps.changes.outputs.build_mcp == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbx-mcp-pro-win32-x64
+          path: target/release/dbx-mcp.exe
+          if-no-files-found: error
