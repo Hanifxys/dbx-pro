@@ -245,16 +245,16 @@ defineExpose({ focusSearch, locateTabInSidebar, disconnectAllActiveConnections, 
 <template>
   <div data-app-sidebar class="app-sidebar-panel h-full shrink-0 relative select-none max-w-full" :class="classicLayout ? '' : 'dbx-panel bg-background'" :style="{ width: sidebarWidth + 'px' }" @keydown="onSidebarKeydown">
     <div class="h-full flex flex-col overflow-hidden rounded-[inherit]">
-      <div class="app-sidebar-toolbar flex items-center gap-1 px-3 text-xs font-medium text-muted-foreground border-b border-sidebar-border/60 bg-transparent" :class="classicLayout ? 'h-9' : 'h-10'">
+      <div class="app-sidebar-toolbar flex h-9 items-center gap-1 px-2.5 text-xs font-medium text-muted-foreground border-b border-sidebar-border/80 bg-[var(--dbx-sidebar-header)]">
         <span v-if="showConnectionMultiSelectToolbar" class="flex min-w-0 self-stretch items-center" data-tauri-drag-region>
-          <span class="truncate text-[12px] font-medium tracking-[-0.01em] text-sidebar-foreground" data-tauri-drag-region>{{ t("sidebar.connections") }}</span>
-          <span class="ml-1.5 shrink-0 text-[11px] font-normal tabular-nums text-muted-foreground/80" data-connection-selection-count>
+          <span class="truncate text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground" data-tauri-drag-region>{{ t("sidebar.connections") }}</span>
+          <span class="ml-1.5 shrink-0 rounded-[4px] bg-muted/70 px-1.5 py-[1px] text-[10px] font-medium tabular-nums text-foreground/80" data-connection-selection-count>
             {{ t("connectionGroup.selectedConnections", { count: selectedConnectionCount }) }}
           </span>
         </span>
         <span v-else class="flex min-w-0 self-stretch items-center gap-1.5" data-tauri-drag-region>
-          <span class="truncate text-[12px] font-medium tracking-[-0.01em] text-sidebar-foreground" data-tauri-drag-region>{{ t("sidebar.connections") }}</span>
-          <span v-if="connectionStore.connections.length > 0" class="shrink-0 text-[11px] font-normal tabular-nums text-muted-foreground/80" data-tauri-drag-region>{{ connectionStore.connections.length }}</span>
+          <span class="truncate text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground" data-tauri-drag-region>{{ t("sidebar.connections") }}</span>
+          <span v-if="connectionStore.connections.length > 0" class="shrink-0 rounded-[4px] bg-muted/65 px-1.5 py-[1px] text-[10px] font-medium leading-[14px] tabular-nums text-muted-foreground" data-tauri-drag-region>{{ connectionStore.connections.length }}</span>
         </span>
         <span class="flex-1 self-stretch" data-tauri-drag-region />
         <template v-if="showConnectionMultiSelectToolbar">

@@ -37,7 +37,12 @@
    the closed state is visually clean and cannot be dragged open into an
    empty pane. */
 .sql-editor-workspace-split > .splitpanes__splitter {
-  transition: none;
+  transition: background-color 140ms ease;
+  background-color: var(--border);
+}
+.sql-editor-workspace-split > .splitpanes__splitter:hover,
+.sql-editor-workspace-split > .splitpanes__splitter:active {
+  background-color: color-mix(in srgb, var(--foreground) 24%, var(--border));
 }
 .sql-editor-workspace-split.result-pane-collapsed > .splitpanes__splitter {
   opacity: 0;

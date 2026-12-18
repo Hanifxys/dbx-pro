@@ -120,24 +120,31 @@ function connectionEnvTier(connection: ConnectionConfig): "prod" | "preprod" | n
       </div>
     </div>
 
-    <div v-else class="mx-auto flex min-h-full w-full min-w-0 max-w-3xl flex-col justify-center px-8 py-12">
-      <!-- Minimal Workspace Header -->
-      <header class="flex flex-wrap items-center justify-between gap-4">
-        <div class="flex min-w-0 items-center gap-2.5">
-          <AppLogo class="h-6 w-6 shrink-0 opacity-90" />
-          <div class="flex min-w-0 items-baseline gap-2.5">
-            <h1 class="text-[15px] font-medium tracking-[-0.02em] text-foreground">DBX</h1>
-            <span class="truncate text-xs text-muted-foreground/70 tabular-nums"> {{ connectionStats.total }} connections · {{ connectionStats.connected }} active </span>
+    <div v-else class="mx-auto flex min-h-full w-full min-w-0 max-w-3xl flex-col justify-center px-8 py-10">
+      <!-- Workstation Header -->
+      <header class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-border/55">
+        <div class="flex min-w-0 items-center gap-3">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] border border-border/80 bg-[var(--dbx-chrome)]">
+            <AppLogo class="h-5 w-5 opacity-95" />
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-[15px] font-semibold tracking-[-0.02em] text-foreground leading-none">DBX</h1>
+              <span v-if="appVersion" class="rounded-[4px] border border-border/70 bg-muted/40 px-1.5 py-[2px] font-mono text-[9.5px] font-medium leading-none tabular-nums text-muted-foreground">v{{ displayAppVersion(appVersion) }}</span>
+            </div>
+            <p class="mt-1 truncate text-[11.5px] leading-none text-muted-foreground/80 tabular-nums">
+              {{ connectionStats.total }} connections · {{ connectionStats.connected }} active<template v-if="connectionStats.types > 0"> · {{ connectionStats.types }} engines</template>
+            </p>
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md bg-foreground px-2.5 text-xs font-medium text-background transition-opacity hover:opacity-90" @click="emit('new-connection')">
+          <button type="button" class="inline-flex h-7 items-center gap-1.5 rounded-[5px] bg-foreground px-2.5 text-[12px] font-medium text-background transition-opacity hover:opacity-90" @click="emit('new-connection')">
             <Plus class="h-3.5 w-3.5" />
             <span>{{ t("toolbar.newConnection") }}</span>
           </button>
-          <button v-if="canNewQuery" type="button" class="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground" @click="emit('new-query')">
-            <FilePlus2 class="h-3.5 w-3.5" />
+          <button v-if="canNewQuery" type="button" class="inline-flex h-7 items-center gap-1.5 rounded-[5px] border border-border/80 bg-[var(--dbx-chrome)] px-2.5 text-[12px] font-medium text-foreground/90 transition-colors hover:bg-accent/70 hover:text-foreground" @click="emit('new-query')">
+            <FilePlus2 class="h-3.5 w-3.5 text-muted-foreground" />
             <span>{{ t("toolbar.newQuery") }}</span>
           </button>
           <LightDropdown
@@ -147,7 +154,7 @@ function connectionEnvTier(connection: ConnectionConfig): "prod" | "preprod" | n
             :trigger-title="t('sidebar.import')"
             :trigger-icon="Download"
             :trigger-label="t('sidebar.import')"
-            trigger-class="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+            trigger-class="inline-flex h-7 items-center gap-1.5 rounded-[5px] border border-transparent px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:border-border/60 hover:bg-accent/50 hover:text-foreground"
             trigger-icon-class="h-3.5 w-3.5"
             item-icon-class="h-4 w-4"
             content-class="w-56"
@@ -161,84 +168,96 @@ function connectionEnvTier(connection: ConnectionConfig): "prod" | "preprod" | n
         </div>
       </header>
 
-      <!-- Connections Inset List -->
-      <section class="mt-9">
-        <h2 class="mb-2 text-[11px] font-medium tracking-[0.02em] text-muted-foreground/70">
-          {{ t("welcome.connections") }}
-        </h2>
-        <div class="divide-y divide-border/40 border-y border-border/50">
-          <button v-for="connection in recentConnections" :key="connection.id" type="button" class="group flex w-full min-w-0 items-center gap-3 px-2.5 py-2.5 text-left transition-colors hover:bg-muted/35" @click="emit('open-connection-query', connection.id)">
+      <!-- Connections Inset Table -->
+      <section class="mt-7">
+        <div class="mb-2 flex items-center justify-between gap-4">
+          <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+            {{ t("welcome.connections") }}
+          </h2>
+          <span class="text-[11px] tabular-nums text-muted-foreground/65">{{ recentConnections.length }} recent</span>
+        </div>
+        <div class="overflow-hidden rounded-[6px] border border-border/70 bg-[var(--dbx-chrome)]/40 divide-y divide-border/50">
+          <button v-for="connection in recentConnections" :key="connection.id" type="button" class="group flex w-full min-w-0 items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-accent/45" @click="emit('open-connection-query', connection.id)">
             <DatabaseIcon :db-type="connectionIconType(connection)" class="h-4 w-4 shrink-0 opacity-85 transition-opacity group-hover:opacity-100" />
-            <span v-if="connectionEnvTier(connection)" class="h-1.5 w-1.5 shrink-0 rounded-full" :class="connectionEnvTier(connection) === 'prod' ? 'bg-rose-400/85' : 'bg-amber-400/85'" />
-            <TruncatedTextTooltip :text="connectionRedactedNameLabel(connection)" class="min-w-0 flex-1 truncate text-[13px] font-medium tracking-[-0.01em] text-foreground" />
+            <span v-if="connectionEnvTier(connection)" class="h-1.5 w-1.5 shrink-0 rounded-full" :class="connectionEnvTier(connection) === 'prod' ? 'bg-rose-400/90' : 'bg-amber-400/90'" :title="connectionEnvTier(connection) === 'prod' ? 'Production' : 'Pre-production'" />
+            <TruncatedTextTooltip :text="connectionRedactedNameLabel(connection)" class="min-w-0 flex-1 truncate text-[12.5px] font-medium tracking-[-0.01em] text-foreground" />
             <span class="flex shrink-0 items-center gap-2.5">
-              <TruncatedTextTooltip :text="welcomeConnectionSubtitle(connection)" class="max-w-[260px] truncate font-mono text-[11px] text-muted-foreground/65 tabular-nums" tooltip-class="max-w-[min(42rem,calc(100vw-2rem))] whitespace-pre-wrap break-all px-3 py-2 text-left leading-5" />
-              <span v-if="formatDbEngineTag(connection.db_type)" class="rounded-[4px] bg-muted/50 dark:bg-white/[0.045] px-1.5 py-[1px] font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] leading-[15px] text-muted-foreground/75">
+              <TruncatedTextTooltip :text="welcomeConnectionSubtitle(connection)" class="max-w-[260px] truncate font-mono text-[11px] text-muted-foreground/75 tabular-nums" tooltip-class="max-w-[min(42rem,calc(100vw-2rem))] whitespace-pre-wrap break-all px-3 py-2 text-left leading-5" />
+              <span v-if="formatDbEngineTag(connection.db_type)" class="rounded-[4px] border border-border/60 bg-muted/35 dark:bg-white/[0.03] px-1.5 py-[1px] font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] leading-[14px] text-muted-foreground/85">
                 {{ formatDbEngineTag(connection.db_type) }}
               </span>
-              <span class="inline-flex items-center gap-1 text-[11px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
-                <span>Open SQL</span>
-                <ArrowRight class="h-3.5 w-3.5" />
+              <span class="inline-flex w-[64px] justify-end items-center gap-1 text-[11px] text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+                <span>Open</span>
+                <ArrowRight class="h-3 w-3" />
               </span>
             </span>
           </button>
-          <div v-if="recentConnections.length === 0" class="px-2.5 py-4 text-xs text-muted-foreground/60">
-            {{ t("sidebar.noConnections") }}
+          <div v-if="recentConnections.length === 0" class="flex items-center justify-between gap-3 px-3.5 py-4 text-xs text-muted-foreground/70">
+            <span>{{ t("sidebar.noConnections") }}</span>
+            <button type="button" class="text-[11.5px] font-medium text-foreground/85 hover:text-foreground transition-colors" @click="emit('new-connection')">Add connection →</button>
           </div>
         </div>
       </section>
 
       <!-- Recent SQL Section -->
-      <section class="mt-8">
+      <section class="mt-7">
         <div class="mb-2 flex items-center justify-between gap-4">
-          <h2 class="text-[11px] font-medium tracking-[0.02em] text-muted-foreground/70">
+          <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
             {{ t("welcome.sqlHistory") }}
           </h2>
-          <button type="button" class="text-[11px] text-muted-foreground/70 transition-colors hover:text-foreground" @click="emit('show-history')">View all history</button>
+          <button type="button" class="text-[11px] text-muted-foreground/75 transition-colors hover:text-foreground" @click="emit('show-history')">View all history</button>
         </div>
 
-        <div class="divide-y divide-border/40 border-y border-border/50">
-          <button v-for="item in savedSqlHistoryItems" :key="item.id" type="button" class="group flex w-full min-w-0 items-center justify-between gap-3 px-2.5 py-2 text-left transition-colors hover:bg-muted/35" @click="emit('open-saved-sql', item.id)">
+        <div class="overflow-hidden rounded-[6px] border border-border/70 bg-[var(--dbx-chrome)]/40 divide-y divide-border/50">
+          <button v-for="item in savedSqlHistoryItems" :key="item.id" type="button" class="group flex w-full min-w-0 items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-accent/45" @click="emit('open-saved-sql', item.id)">
             <span class="flex min-w-0 items-center gap-2.5">
-              <FileCode2 class="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
-              <span class="truncate text-[13px] font-medium tracking-[-0.01em] text-foreground">{{ item.name }}</span>
+              <FileCode2 class="h-3.5 w-3.5 shrink-0 text-muted-foreground/75" />
+              <span class="truncate text-[12.5px] font-medium tracking-[-0.01em] text-foreground">{{ item.name }}</span>
             </span>
-            <span class="flex shrink-0 items-center gap-2 text-xs text-muted-foreground/70">
+            <span class="flex shrink-0 items-center gap-2 text-[11.5px] text-muted-foreground/75">
               <span class="max-w-[240px] truncate">
                 {{ item.connectionName }}<template v-if="item.database"> · {{ item.database }}</template
                 ><template v-if="item.folderName"> · {{ item.folderName }}</template>
               </span>
-              <span v-if="item.openCount" class="tabular-nums text-[11px] text-muted-foreground/55">{{ item.openCount }}×</span>
-              <ArrowRight class="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
+              <span v-if="item.openCount" class="tabular-nums text-[10.5px] text-muted-foreground/60">{{ item.openCount }}×</span>
+              <ArrowRight class="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
             </span>
           </button>
-          <div v-if="savedSqlHistoryItems.length === 0" class="px-2.5 py-4 text-xs text-muted-foreground/60">
-            {{ t("welcome.sqlHistoryEmpty") }}
+          <div v-if="savedSqlHistoryItems.length === 0" class="flex items-center justify-between gap-3 px-3.5 py-4 text-xs text-muted-foreground/70">
+            <span class="inline-flex items-center gap-2">
+              <FileCode2 class="h-3.5 w-3.5 text-muted-foreground/50" />
+              <span>{{ t("welcome.sqlHistoryEmpty") }}</span>
+            </span>
+            <span v-if="canNewQuery" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-muted-foreground/65">
+              <span>Press</span>
+              <kbd class="rounded-[4px] border border-border/80 bg-muted/50 px-1.5 py-[1px] font-mono text-[9.5px] leading-[14px] text-muted-foreground">Ctrl N</kbd>
+              <span>to start a query</span>
+            </span>
           </div>
         </div>
       </section>
 
       <!-- Minimal Keyboard Hint Footer -->
-      <footer class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border/40 pt-4 text-[11px] text-muted-foreground/60">
+      <footer class="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-border/45 pt-4 text-[11px] text-muted-foreground/70">
         <div class="flex flex-wrap items-center gap-4">
           <span class="inline-flex items-center gap-1.5">
-            <kbd class="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground/80">Ctrl K</kbd>
+            <kbd class="rounded-[4px] border border-border/80 bg-muted/50 px-1.5 py-[2px] font-mono text-[9.5px] leading-none text-muted-foreground">Ctrl K</kbd>
             <span>Command Palette</span>
           </span>
           <span v-if="canNewQuery" class="inline-flex items-center gap-1.5">
-            <kbd class="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground/80">Ctrl N</kbd>
+            <kbd class="rounded-[4px] border border-border/80 bg-muted/50 px-1.5 py-[2px] font-mono text-[9.5px] leading-none text-muted-foreground">Ctrl N</kbd>
             <span>{{ t("toolbar.newQuery") }}</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <kbd class="rounded-[4px] border border-border/80 bg-muted/50 px-1.5 py-[2px] font-mono text-[9.5px] leading-none text-muted-foreground">Ctrl B</kbd>
+            <span>Toggle Sidebar</span>
           </span>
         </div>
 
-        <div class="flex items-center gap-3">
-          <span class="tabular-nums">DBX{{ appVersion ? " v" + displayAppVersion(appVersion) : "" }}</span>
-          <span aria-hidden="true">·</span>
-          <button type="button" class="inline-flex items-center gap-1 transition-colors hover:text-foreground" @click="emit('open-settings')">
-            <Settings2 class="h-3 w-3" />
-            <span>Settings</span>
-          </button>
-        </div>
+        <button type="button" class="inline-flex items-center gap-1.5 transition-colors hover:text-foreground" @click="emit('open-settings')">
+          <Settings2 class="h-3 w-3" />
+          <span>Settings</span>
+        </button>
       </footer>
     </div>
   </div>

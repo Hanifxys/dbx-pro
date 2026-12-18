@@ -2003,7 +2003,7 @@ function onKeydown(event: KeyboardEvent) {
             v-if="connectionEngineTag()"
             data-connection-engine-tag
             :data-engine-tag="connectionEngineTag()"
-            class="tree-connection-engine-tag font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground/70 bg-muted/45 dark:bg-white/[0.045] px-1.5 py-[1px] rounded-[4px] leading-[15px] shrink-0"
+            class="tree-connection-engine-tag font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground/80 border border-border/60 bg-muted/35 dark:bg-white/[0.03] px-1.5 py-[1px] rounded-[4px] leading-[14px] shrink-0"
           />
         </span>
         <span v-if="formattedObjectStorage()" class="ml-auto shrink-0 text-right text-xs tabular-nums text-muted-foreground">{{ formattedObjectStorage() }}</span>

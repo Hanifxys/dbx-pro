@@ -3598,7 +3598,13 @@ defineExpose({
         </LightTooltip>
         <ActiveConnectionFilterButton :active-connection-count="store.connectedIds.size" :pressed="showConnectedConnectionsOnly" @toggle="showConnectedConnectionsOnly = !showConnectedConnectionsOnly" />
       </div>
-      <div v-if="store.treeNodes.length > 0 || store.connections.length > 0" data-sidebar-env-filter role="tablist" aria-label="Filter connections by environment" class="mt-1.5 flex items-center gap-0.5 rounded-md bg-muted/45 dark:bg-white/[0.03] p-0.5 border border-sidebar-border/50 text-[11px]">
+      <div
+        v-if="store.treeNodes.length > 0 || store.connections.length > 0"
+        data-sidebar-env-filter
+        role="tablist"
+        aria-label="Filter connections by environment"
+        class="mt-1.5 flex items-center gap-0.5 rounded-[6px] bg-muted/40 dark:bg-white/[0.025] p-[2px] border border-sidebar-border/70 text-[11px]"
+      >
         <button
           v-for="pill in ENV_FILTER_OPTIONS"
           :key="pill.value"
@@ -3606,8 +3612,8 @@ defineExpose({
           role="tab"
           :aria-selected="selectedEnvFilter === pill.value"
           :data-env-filter="pill.value"
-          class="inline-flex h-5 flex-1 items-center justify-center gap-1 rounded-[5px] px-1.5 font-medium transition-all tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          :class="selectedEnvFilter === pill.value ? 'bg-background dark:bg-white/[0.09] text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.12)]' : 'text-muted-foreground hover:text-foreground'"
+          class="inline-flex h-[21px] flex-1 items-center justify-center gap-1 rounded-[4px] px-1.5 font-medium transition-colors tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          :class="selectedEnvFilter === pill.value ? 'bg-background dark:bg-[rgb(31,34,42)] text-foreground shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]' : 'text-muted-foreground/85 hover:text-foreground hover:bg-white/[0.03]'"
           @click="selectedEnvFilter = pill.value"
         >
           <span v-if="pill.dotClass" class="h-1.5 w-1.5 shrink-0 rounded-full" :class="pill.dotClass" />

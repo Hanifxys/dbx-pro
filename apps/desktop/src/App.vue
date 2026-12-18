@@ -13,6 +13,7 @@ import { useI18n } from "vue-i18n";
 import { FileText, FolderPlus } from "@lucide/vue";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import AppToolbar from "@/components/layout/AppToolbar.vue";
+import AppStatusBar from "@/components/layout/AppStatusBar.vue";
 import LinuxResizeHandles from "@/components/layout/LinuxResizeHandles.vue";
 import AppTabBar from "@/components/layout/AppTabBar.vue";
 import { createGroupTabBarPortal, GROUP_TAB_BAR_PORTAL } from "@/components/layout/groupTabBarPortal";
@@ -6674,6 +6675,18 @@ onUnmounted(() => {
           </Teleport>
           <PluginShortcutBar v-if="!isDetachedWindowContext && !isZenMode && settingsStore.editorSettings.pluginShortcuts.enabled && settingsStore.editorSettings.pluginShortcuts.position.startsWith('right-')" :position="settingsStore.editorSettings.pluginShortcuts.position" />
         </div>
+
+        <AppStatusBar
+          v-if="!isDetachedWindowContext && !isZenMode"
+          :active-connection="activeConnection"
+          :active-tab="activeTab"
+          :is-connected="!!activeConnection && connectionStore.connectedIds.has(activeConnection.id)"
+          :connected-count="connectionStore.connectedIds.size"
+          :total-connections="connectionStore.connections.length"
+          :app-version="appVersion"
+          @open-command-palette="showProCommandPalette = true"
+          @open-settings="openSettings(showMcpSettingsUpdateBadge ? 'mcp' : 'appearance')"
+        />
 
         <Dialog
           :open="showResultChangesDialog"

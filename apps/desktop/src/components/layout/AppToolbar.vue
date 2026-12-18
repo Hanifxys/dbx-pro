@@ -909,9 +909,9 @@ function isRightItemVisible(key: string) {
   return !overflowedRightKeys.value.has(key);
 }
 
-const toolbarTextButtonClass = "h-8 px-2 text-xs gap-1 leading-none";
+const toolbarTextButtonClass = "h-7 px-2 text-[12px] font-medium gap-1.5 leading-none rounded-[5px] text-muted-foreground hover:text-foreground hover:bg-accent/70 transition-colors";
 const toolbarTextLabelClass = ["inline-flex translate-y-px items-center leading-none", !isDesktop && "max-[760px]:sr-only"];
-const toolbarDropdownTriggerClass = `app-toolbar-more inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] px-2 text-xs font-medium leading-none hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 transition-colors [&>span:first-child]:translate-y-px [&>svg]:shrink-0`;
+const toolbarDropdownTriggerClass = `app-toolbar-more inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-[5px] px-2 text-[12px] font-medium leading-none text-muted-foreground hover:bg-accent/70 hover:text-foreground transition-colors [&>span:first-child]:translate-y-px [&>svg]:shrink-0`;
 const toolbarStyle = computed(() => {
   if (!shouldReserveTrafficLightInset.value) return undefined;
   return {
@@ -939,7 +939,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
 <template>
   <div
     ref="toolbarEl"
-    class="app-toolbar h-10 flex items-center gap-1 px-2 border-b bg-muted/30 shrink-0 overflow-hidden"
+    class="app-toolbar h-9 flex items-center gap-1 px-2 border-b border-border/80 bg-[var(--dbx-chrome)] shrink-0 overflow-hidden"
     :style="toolbarStyle"
     :data-right-toolbar-labels="effectiveRightToolbarLabels"
     :data-tauri-drag-region="nativeToolbarDragRegion"
@@ -964,7 +964,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
     </a>
     <Tooltip v-if="showSidebarExpand">
       <TooltipTrigger as-child>
-        <Button variant="ghost" size="icon" class="toolbar-action-button h-8 w-8 shrink-0" :aria-label="t('sidebar.expand')" @click="emit('expand-sidebar')">
+        <Button variant="ghost" size="icon" class="toolbar-action-button h-7 w-7 shrink-0 rounded-[5px]" :aria-label="t('sidebar.expand')" @click="emit('expand-sidebar')">
           <ChevronsRight class="h-4 w-4" />
         </Button>
       </TooltipTrigger>
@@ -986,6 +986,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
         </TooltipTrigger>
         <TooltipContent>{{ newQueryTooltip }}</TooltipContent>
       </Tooltip>
+      <span v-if="toolbarKey === 'newQuery' && !toolbarCollapsed" class="mx-1 h-4 w-px shrink-0 bg-border/80" aria-hidden="true" />
       <Button data-toolbar-item="dataTransfer" v-if="toolbarKey === 'dataTransfer' && !toolbarCollapsed && toolbarItems.dataTransfer" variant="ghost" size="sm" :class="toolbarTextButtonClass" @click="emit('open-transfer')" :disabled="!hasConnections">
         <ArrowLeftRight class="h-3.5 w-3.5" />
         <span :class="toolbarTextLabelClass">{{ t("transfer.dataTransfer") }}</span>
@@ -1003,7 +1004,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
         </Button>
         <PluginShortcutToolbar v-if="showPluginCenterShortcuts" dropdown-only :menu-anchor="pluginCenterGroup" @layout-change="handlePluginToolbarLayout" />
       </div>
-      <Button v-if="menuAction && !toolbarCollapsed" :data-toolbar-item="toolbarKey" variant="ghost" size="icon" class="toolbar-action-button h-8 w-8 shrink-0" :disabled="menuAction.disabled" :title="menuAction.label" :aria-label="menuAction.label" @click="menuAction.action">
+      <Button v-if="menuAction && !toolbarCollapsed" :data-toolbar-item="toolbarKey" variant="ghost" size="icon" class="toolbar-action-button h-7 w-7 shrink-0 rounded-[5px]" :disabled="menuAction.disabled" :title="menuAction.label" :aria-label="menuAction.label" @click="menuAction.action">
         <component :is="menuAction.icon" class="size-3.5" />
       </Button>
     </template>
@@ -1048,14 +1049,14 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
       <button
         type="button"
         data-testid="command-palette-trigger"
-        class="inline-flex h-6.5 max-w-64 min-w-0 items-center gap-2 rounded-md border border-border/70 bg-background/60 px-2.5 text-[11px] text-muted-foreground transition-colors hover:border-border hover:bg-accent/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        class="inline-flex h-6.5 w-full max-w-[280px] min-w-0 items-center gap-2 rounded-[6px] border border-border/80 bg-background/70 px-2.5 text-[11.5px] text-muted-foreground transition-colors hover:border-border hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         :title="`Search connections, actions... (${isMac ? '⌘K' : 'Ctrl+K'})`"
         @click="emit('open-command-palette')"
       >
         <Search class="h-3 w-3 shrink-0 text-muted-foreground/80" />
-        <span class="truncate">Search connections, actions...</span>
-        <kbd class="ml-1 inline-flex h-4 shrink-0 items-center rounded border border-border/80 bg-muted/60 px-1 font-mono text-[10px] font-medium leading-none text-muted-foreground">
-          {{ isMac ? "⌘ K" : "Ctrl K" }}
+        <span class="min-w-0 flex-1 truncate text-left">Search connections, actions...</span>
+        <kbd class="ml-1 inline-flex h-[17px] shrink-0 items-center rounded-[4px] border border-border/90 bg-muted/70 px-1.5 font-mono text-[9.5px] font-medium leading-none tracking-[0.02em] text-muted-foreground">
+          {{ isMac ? "⌘K" : "Ctrl K" }}
         </kbd>
       </button>
     </div>
@@ -1092,7 +1093,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
               v-show="isRightItemVisible('immediateSync')"
               variant="ghost"
               size="icon"
-              class="toolbar-action-button h-8 w-8 shrink-0"
+              class="toolbar-action-button h-7 w-7 shrink-0 rounded-[5px]"
               :aria-label="t('toolbar.immediateSync')"
               :data-right-toolbar-label="t('toolbar.immediateSync')"
               :aria-busy="immediateSyncing"
@@ -1110,7 +1111,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
               data-toolbar-item="alwaysOnTop"
               variant="ghost"
               size="icon"
-              class="toolbar-action-button relative h-8 w-8 shrink-0"
+              class="toolbar-action-button relative h-7 w-7 shrink-0 rounded-[5px]"
               :class="{ 'toolbar-action-button--active bg-accent': isAlwaysOnTop }"
               :aria-pressed="isAlwaysOnTop"
               :aria-label="isAlwaysOnTop ? t('toolbar.alwaysOnTopOff') : t('toolbar.alwaysOnTop')"
@@ -1136,7 +1137,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
               :aria-label="t('sqlLibrary.title')"
               variant="ghost"
               size="icon"
-              class="toolbar-action-button relative h-8 w-8 shrink-0"
+              class="toolbar-action-button relative h-7 w-7 shrink-0 rounded-[5px]"
               :class="{ 'toolbar-action-button--active bg-accent': showSqlLibrary, 'sql-library-save-feedback': sqlLibrarySaveFeedbackActive }"
               @click="emit('toggle-sql-library')"
             >
@@ -1172,7 +1173,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
               v-show="isRightItemVisible('sqlFileTree')"
               variant="ghost"
               size="icon"
-              class="toolbar-action-button relative h-8 w-8 shrink-0"
+              class="toolbar-action-button relative h-7 w-7 shrink-0 rounded-[5px]"
               :class="{ 'toolbar-action-button--active bg-accent': showSqlFilePanel }"
               :data-right-toolbar-label="t('sqlFileTree.title')"
               :aria-label="t('sqlFileTree.title')"
@@ -1191,7 +1192,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
               v-show="isRightItemVisible('history')"
               variant="ghost"
               size="icon"
-              class="toolbar-action-button relative h-8 w-8 shrink-0"
+              class="toolbar-action-button relative h-7 w-7 shrink-0 rounded-[5px]"
               :class="{ 'toolbar-action-button--active bg-accent': showHistory }"
               :data-right-toolbar-label="t('history.title')"
               :aria-label="t('history.title')"
@@ -1210,7 +1211,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
               v-show="isRightItemVisible('ai')"
               variant="ghost"
               size="icon"
-              class="toolbar-action-button relative h-8 w-8 shrink-0"
+              class="toolbar-action-button relative h-7 w-7 shrink-0 rounded-[5px]"
               :class="{ 'toolbar-action-button--active bg-accent': showAiPanel }"
               data-right-toolbar-label="AI"
               :aria-label="aiTooltip"
@@ -1235,7 +1236,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
         </Tooltip>
         <Tooltip v-if="toolbarKey === 'theme' && toolbarItems.theme">
           <TooltipTrigger as-child>
-            <Button data-toolbar-item="theme" v-show="isRightItemVisible('theme')" variant="ghost" size="icon" class="toolbar-action-button h-8 w-8 shrink-0" :aria-label="t('toolbar.theme')" :data-right-toolbar-label="t('toolbar.theme')" @click="cycleThemeMode">
+            <Button data-toolbar-item="theme" v-show="isRightItemVisible('theme')" variant="ghost" size="icon" class="toolbar-action-button h-7 w-7 shrink-0 rounded-[5px]" :aria-label="t('toolbar.theme')" :data-right-toolbar-label="t('toolbar.theme')" @click="cycleThemeMode">
               <component :is="themeTriggerIcon" :key="themeMode" class="toolbar-action-icon toolbar-theme-icon h-4 w-4" />
             </Button>
           </TooltipTrigger>
@@ -1246,7 +1247,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
     <!-- /rightWrapper -->
     <Tooltip>
       <TooltipTrigger as-child>
-        <Button variant="ghost" size="icon" class="toolbar-label-toggle h-8 w-5 shrink-0 p-0" :aria-label="t('toolbar.rightToolbarLabels')" :aria-pressed="showRightToolbarLabels" @click="showRightToolbarLabels = !showRightToolbarLabels">
+        <Button variant="ghost" size="icon" class="toolbar-label-toggle h-7 w-5 shrink-0 p-0 rounded-[5px]" :aria-label="t('toolbar.rightToolbarLabels')" :aria-pressed="showRightToolbarLabels" @click="showRightToolbarLabels = !showRightToolbarLabels">
           <ChevronsRight v-if="showRightToolbarLabels" class="h-4 w-4" />
           <ChevronsLeft v-else class="h-4 w-4" />
         </Button>
@@ -1274,7 +1275,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
             data-toolbar-item="settings"
             variant="ghost"
             size="icon"
-            class="toolbar-action-button relative h-8 w-8 shrink-0"
+            class="toolbar-action-button relative h-7 w-7 shrink-0 rounded-[5px]"
             :class="{ 'toolbar-action-button--active bg-accent': showSettingsPage }"
             :data-right-toolbar-label="t('settings.title')"
             :aria-label="t('settings.title')"
@@ -1289,7 +1290,7 @@ function setSqlLibraryMorphToBookmarkRef(el: unknown): void {
       </Tooltip>
       <Tooltip v-if="toolbarKey === 'logout' && toolbarItems.logout !== false && showLogout">
         <TooltipTrigger as-child>
-          <Button data-toolbar-item="logout" variant="ghost" size="icon" class="toolbar-action-button h-8 w-8 shrink-0" :aria-label="t('auth.logout')" :data-right-toolbar-label="t('auth.logout')" @click="emit('logout')">
+          <Button data-toolbar-item="logout" variant="ghost" size="icon" class="toolbar-action-button h-7 w-7 shrink-0 rounded-[5px]" :aria-label="t('auth.logout')" :data-right-toolbar-label="t('auth.logout')" @click="emit('logout')">
             <LogOut class="toolbar-action-icon h-4 w-4" />
           </Button>
         </TooltipTrigger>
