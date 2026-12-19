@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { ArrowRight, Download, FileCode2, FilePlus2, Plus, Settings2 } from "@lucide/vue";
+import { ArrowRight, Check, Copy, Download, FileCode2, FilePlus2, Plus, Settings2 } from "@lucide/vue";
+import { copyToClipboard } from "@/lib/common/clipboard";
 import DatabaseIcon from "@/components/icons/DatabaseIcon.vue";
 import AppLogo from "@/components/icons/AppLogo.vue";
 import LightDropdown from "@/components/ui/LightDropdown.vue";
@@ -69,6 +70,49 @@ function welcomeConnectionSubtitle(connection: ConnectionConfig): string {
 function connectionEnvTier(connection: ConnectionConfig): "prod" | "preprod" | null {
   const tier = resolveConnectionEnvTier(connection);
   return tier === "dev" ? null : tier;
+}
+
+const SQL_PRO_RECIPES = [
+  {
+    id: "pg-largest-tables",
+    title: "Largest Tables & Size",
+    tag: "PG",
+    sql: `SELECT schemaname, tablename,\n       pg_size_pretty(pg_total_relation_size(quote_ident(schemaname) || '.' || quote_ident(tablename))) AS total_size\nFROM pg_tables\nWHERE schemaname NOT IN ('pg_catalog', 'information_schema')\nORDER BY pg_total_relation_size(quote_ident(schemaname) || '.' || quote_ident(tablename)) DESC\nLIMIT 20;`,
+  },
+  {
+    id: "pg-active-locks",
+    title: "Active Queries & Locks",
+    tag: "PG",
+    sql: `SELECT pid, usename, state, now() - query_start AS duration, left(query, 120) AS query\nFROM pg_stat_activity\nWHERE state <> 'idle'\nORDER BY duration DESC;`,
+  },
+  {
+    id: "safe-tx-update",
+    title: "Safe Update Template",
+    tag: "ALL",
+    sql: `BEGIN;\n-- Step 1: verify rows first\nSELECT * FROM your_table WHERE id = 123;\n-- Step 2: run change\nUPDATE your_table SET status = 'new_value' WHERE id = 123;\n-- Step 3: inspect, then COMMIT or ROLLBACK\nROLLBACK;`,
+  },
+  {
+    id: "cte-window-dedup",
+    title: "Find Duplicates (CTE + Window)",
+    tag: "ALL",
+    sql: `WITH ranked AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY email ORDER BY created_at DESC) AS rn\n  FROM your_table\n)\nSELECT * FROM ranked WHERE rn > 1;`,
+  },
+] as const;
+
+const copiedRecipeId = ref<string | null>(null);
+let recipeResetTimer: ReturnType<typeof setTimeout> | null = null;
+
+onBeforeUnmount(() => {
+  if (recipeResetTimer) clearTimeout(recipeResetTimer);
+});
+
+async function copyRecipe(id: string, sql: string) {
+  await copyToClipboard(sql);
+  copiedRecipeId.value = id;
+  if (recipeResetTimer) clearTimeout(recipeResetTimer);
+  recipeResetTimer = setTimeout(() => {
+    copiedRecipeId.value = null;
+  }, 1600);
 }
 </script>
 
@@ -234,6 +278,34 @@ function connectionEnvTier(connection: ConnectionConfig): "prod" | "preprod" | n
               <span>to start a query</span>
             </span>
           </div>
+        </div>
+      </section>
+
+      <!-- Pro SQL Quick Recipes -->
+      <section class="mt-7">
+        <div class="mb-2 flex items-center justify-between gap-4">
+          <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">Pro SQL Quick Recipes</h2>
+          <span class="text-[11px] text-muted-foreground/65">Click to copy · Save favorites in Settings → Snippets</span>
+        </div>
+        <div class="overflow-hidden rounded-[6px] border border-border/70 bg-[var(--dbx-chrome)]/40 divide-y divide-border/50">
+          <button v-for="recipe in SQL_PRO_RECIPES" :key="recipe.id" type="button" class="group flex w-full min-w-0 items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-accent/45" @click="copyRecipe(recipe.id, recipe.sql)">
+            <span class="flex min-w-0 items-center gap-2.5">
+              <FileCode2 class="h-3.5 w-3.5 shrink-0 text-muted-foreground/75" />
+              <span class="truncate text-[12.5px] font-medium tracking-[-0.01em] text-foreground">{{ recipe.title }}</span>
+            </span>
+            <span class="flex shrink-0 items-center gap-2">
+              <span class="rounded-[4px] border border-border/60 bg-muted/35 dark:bg-white/[0.03] px-1.5 py-[1px] font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] leading-[14px] text-muted-foreground/85">
+                {{ recipe.tag }}
+              </span>
+              <span class="inline-flex w-[58px] items-center justify-end gap-1 text-[11px] text-muted-foreground">
+                <Check v-if="copiedRecipeId === recipe.id" class="h-3 w-3 text-emerald-400" />
+                <Copy v-else class="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
+                <span :class="copiedRecipeId === recipe.id ? 'text-emerald-400' : 'opacity-0 transition-opacity group-hover:opacity-100'">
+                  {{ copiedRecipeId === recipe.id ? "Copied" : "Copy" }}
+                </span>
+              </span>
+            </span>
+          </button>
         </div>
       </section>
 
