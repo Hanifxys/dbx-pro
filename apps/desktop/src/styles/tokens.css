@@ -37,6 +37,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Tailwind v4 emits `hover:` inside `@media (hover: hover)`. That feature is
+ * resolved from the host's *primary* pointing device, and Chromium/WebView2
+ * reports `hover: none` as soon as it decides the primary input is touch or
+ * has no hover: a touchscreen laptop, tablet mode, or an RDP/VM session where
+ * Windows reports no mouse present. When that happens every `hover:` utility
+ * stops matching at once - including `group-hover:` and `dark:hover:`, which
+ * compose from this variant - so the whole app reads as "hover does nothing"
+ * while JS-driven hover (LightTooltip, reka-ui tooltips, the appearance
+ * previews) keeps working, because those never consult the media feature.
+ *
+ * DBX only ever runs inside a desktop WebView with a real pointer, so the gate
+ * buys nothing and costs the entire hover layer. Match `:hover` unconditionally;
+ * overriding the variant also replaces it inside every composed variant.
+ */
+@custom-variant hover (&:hover);
+
 @theme inline {
   --font-sans: "Geist Variable", "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", Roboto, "Liberation Sans", "DejaVu Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   --font-heading: var(--font-sans);
@@ -120,7 +137,7 @@
   --secondary-foreground: rgb(23 23 23);
   --muted: rgb(245 245 245);
   --muted-foreground: rgb(115 115 115);
-  --accent: rgb(245 245 245);
+  --accent: rgb(242 242 243);
   --accent-foreground: rgb(23 23 23);
   --destructive: rgb(231 0 11);
   --destructive-rgb: 231, 0, 11;
@@ -145,7 +162,7 @@
   --sidebar-foreground: rgb(10 10 10);
   --sidebar-primary: rgb(23 23 23);
   --sidebar-primary-foreground: rgb(250 250 250);
-  --sidebar-accent: rgb(245 245 245);
+  --sidebar-accent: rgb(241 241 243);
   --sidebar-accent-foreground: rgb(23 23 23);
   --sidebar-border: rgb(229 229 229);
   --sidebar-ring: rgb(161 161 161);
@@ -185,7 +202,7 @@
   --secondary-foreground: rgb(220 222 228);
   --muted: rgb(28 30 36);
   --muted-foreground: rgb(142 146 156);
-  --accent: rgb(36 39 48);
+  --accent: rgb(45 47 52);
   --accent-foreground: rgb(232 234 239);
   --destructive: rgb(243 98 95);
   --destructive-rgb: 243, 98, 95;
@@ -201,7 +218,7 @@
   --sidebar-foreground: rgb(214 217 224);
   --sidebar-primary: rgb(222 224 230);
   --sidebar-primary-foreground: rgb(14 15 18);
-  --sidebar-accent: rgb(26 28 34);
+  --sidebar-accent: rgb(34 37 40);
   --sidebar-accent-foreground: rgb(232 234 239);
   --sidebar-border: rgb(30 32 39);
   --sidebar-ring: rgb(120 126 140);

@@ -47,7 +47,7 @@ const executionState = computed<{ kind: "running" | "error" | "ok" | "idle"; tex
   const tab = props.activeTab;
   if (!tab || tab.mode !== "query") return null;
   if (tab.isExecuting) return { kind: "running", text: "Executing…" };
-  if (tab.error) return { kind: "error", text: "Error" };
+  if (tab.result?.error) return { kind: "error", text: "Error" };
   const result = tab.result as { rows?: unknown[]; row_count?: number; execution_time_ms?: number } | undefined;
   if (result) {
     const count = typeof result.row_count === "number" ? result.row_count : Array.isArray(result.rows) ? result.rows.length : null;

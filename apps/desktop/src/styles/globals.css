@@ -1409,7 +1409,7 @@ html.theme-claude.dark {
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
     --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
+    --accent: oklch(0.955 0.002 264);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
     --border: oklch(0.922 0 0);
@@ -1424,7 +1424,7 @@ html.theme-claude.dark {
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent: oklch(0.945 0.002 264);
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.708 0 0);
@@ -1458,7 +1458,7 @@ html.theme-claude.dark {
     --secondary-foreground: oklch(0.88 0.006 264);
     --muted: oklch(0.258 0.008 264);
     --muted-foreground: oklch(0.67 0.01 264);
-    --accent: oklch(0.292 0.009 264);
+    --accent: oklch(0.305 0.009 264);
     --accent-foreground: oklch(0.91 0.006 264);
     --destructive: oklch(0.68 0.18 24);
     --border: oklch(0.275 0.009 264);
@@ -1473,7 +1473,7 @@ html.theme-claude.dark {
     --sidebar-foreground: oklch(0.86 0.006 264);
     --sidebar-primary: oklch(0.87 0.008 264);
     --sidebar-primary-foreground: oklch(0.178 0.006 264);
-    --sidebar-accent: oklch(0.242 0.007 264);
+    --sidebar-accent: oklch(0.262 0.008 264);
     --sidebar-accent-foreground: oklch(0.905 0.006 264);
     --sidebar-border: oklch(0.275 0.009 264);
     --sidebar-ring: oklch(0.62 0.01 264);
