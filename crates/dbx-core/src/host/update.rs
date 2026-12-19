@@ -2,13 +2,13 @@ pub use dbx_platform::version::{base_version, is_newer_version, normalize_versio
 
 use serde::{Deserialize, Serialize};
 
-const LATEST_JSON_GITHUB_PATH: &str = "https://github.com/t8y2/dbx/releases/latest/download/latest.json";
-const LATEST_JSON_R2_PATH: &str = "releases/latest/latest.json";
-const LATEST_JSON_STABLE_R2_PATH: &str = "releases/stable/latest.json";
-const LATEST_JSON_BETA_R2_PATH: &str = "releases/beta/latest.json";
-const LATEST_JSON_CNB_PATH: &str = "https://cnb.cool/dbxio.com/dbx/-/releases/latest/download/latest.json";
+// This fork publishes and consumes its own release manifest. The upstream
+// dl.dbxio.com / CNB manifests are signed with a key this build does not carry,
+// so they are only ever discoverable-but-uninstallable; they are deliberately
+// not used as update-check candidates.
+const LATEST_JSON_GITHUB_PATH: &str = "https://github.com/Hanifxys/dbx-pro/releases/latest/download/latest.json";
 const LATEST_EN_NOTES_R2_PATH: &str = "changelog/latest-en.json";
-const GITHUB_RELEASE_API_PREFIX: &str = "https://api.github.com/repos/t8y2/dbx/releases/tags/v";
+const GITHUB_RELEASE_API_PREFIX: &str = "https://api.github.com/repos/Hanifxys/dbx-pro/releases/tags/v";
 
 fn default_promoted() -> bool {
     true
@@ -187,29 +187,14 @@ fn update_check_candidates(source: crate::DownloadSource, channel: UpdateChannel
     }
 }
 
-fn official_update_check_candidates(channel: UpdateChannel) -> Vec<String> {
-    let r2_path = match channel {
-        UpdateChannel::Stable => LATEST_JSON_STABLE_R2_PATH,
-        UpdateChannel::Beta => LATEST_JSON_BETA_R2_PATH,
-    };
-    if matches!(channel, UpdateChannel::Beta) {
-        vec![format!("{}{}", crate::R2_CDN_BASE, r2_path)]
-    } else {
-        vec![
-            format!("{}{}", crate::R2_CDN_BASE, r2_path),
-            format!("{}{LATEST_JSON_R2_PATH}", crate::R2_CDN_BASE),
-            LATEST_JSON_GITHUB_PATH.to_string(),
-        ]
-    }
+fn official_update_check_candidates(_channel: UpdateChannel) -> Vec<String> {
+    // Every channel on this fork resolves to the single latest manifest.
+    vec![LATEST_JSON_GITHUB_PATH.to_string()]
 }
 
-fn cnb_update_check_candidates(channel: UpdateChannel) -> Vec<String> {
-    // CNB only mirrors stable releases; beta checks stay on the official R2 beta manifest.
-    if matches!(channel, UpdateChannel::Beta) {
-        Vec::new()
-    } else {
-        vec![LATEST_JSON_CNB_PATH.to_string()]
-    }
+fn cnb_update_check_candidates(_channel: UpdateChannel) -> Vec<String> {
+    // CNB mirrors upstream only; there is nothing fork-specific to read there.
+    Vec::new()
 }
 
 // 拉取 R2 上的英文 release notes（仅最新版本）。version 必须与 latest.json 的 version 一致才采用，
@@ -290,7 +275,7 @@ pub fn build_update_info(release: TauriRelease, current_version: &str) -> Update
     let release_url = github
         .and_then(|metadata| non_empty(metadata.html_url.as_deref()))
         .map(ToOwned::to_owned)
-        .unwrap_or_else(|| format!("https://github.com/t8y2/dbx/releases/tag/{release_tag}"));
+        .unwrap_or_else(|| format!("https://github.com/Hanifxys/dbx-pro/releases/tag/{release_tag}"));
     UpdateInfo {
         update_available,
         portable_mode: false,
@@ -532,7 +517,7 @@ mod tests {
 
         let info = build_update_info(release, "0.6.59");
 
-        assert_eq!(info.release_url, "https://github.com/t8y2/dbx/releases/tag/v0.6.60-beta.20261028.1");
+        assert_eq!(info.release_url, "https://github.com/Hanifxys/dbx-pro/releases/tag/v0.6.60-beta.20261028.1");
     }
 
     #[test]
@@ -760,31 +745,13 @@ mod tests {
 
     #[test]
     fn update_check_candidates_follow_selected_source() {
-        assert_eq!(
-            super::update_check_candidates(crate::DownloadSource::Official, UpdateChannel::Stable),
-            vec![
-                "https://dl.dbxio.com/releases/stable/latest.json",
-                "https://dl.dbxio.com/releases/latest/latest.json",
-                "https://github.com/t8y2/dbx/releases/latest/download/latest.json",
-                "https://cnb.cool/dbxio.com/dbx/-/releases/latest/download/latest.json",
-            ]
-        );
-        assert_eq!(
-            super::update_check_candidates(crate::DownloadSource::Cnb, UpdateChannel::Stable),
-            vec![
-                "https://cnb.cool/dbxio.com/dbx/-/releases/latest/download/latest.json",
-                "https://dl.dbxio.com/releases/stable/latest.json",
-                "https://dl.dbxio.com/releases/latest/latest.json",
-                "https://github.com/t8y2/dbx/releases/latest/download/latest.json",
-            ]
-        );
-        assert_eq!(
-            super::update_check_candidates(crate::DownloadSource::Official, UpdateChannel::Beta),
-            vec!["https://dl.dbxio.com/releases/beta/latest.json"]
-        );
-        assert_eq!(
-            super::update_check_candidates(crate::DownloadSource::Cnb, UpdateChannel::Beta),
-            vec!["https://dl.dbxio.com/releases/beta/latest.json"]
-        );
+        let fork_manifest = "https://github.com/Hanifxys/dbx-pro/releases/latest/download/latest.json".to_string();
+        // Both sources and channels resolve to the fork manifest: upstream
+        // mirrors carry releases this build cannot verify.
+        for source in [crate::DownloadSource::Official, crate::DownloadSource::Cnb] {
+            for channel in [UpdateChannel::Stable, UpdateChannel::Beta] {
+                assert_eq!(super::update_check_candidates(source, channel), vec![fork_manifest.clone()]);
+            }
+        }
     }
 }
