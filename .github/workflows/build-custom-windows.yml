@@ -89,6 +89,22 @@ jobs:
       - name: Run Pro UI unit tests
         run: pnpm vitest run apps/desktop/src/lib/pro/__tests__/proFeatures.spec.ts apps/desktop/src/lib/pro/__tests__/proFeaturesBatch2.spec.ts
 
+      # Signing only happens at the very end of `tauri build`, so a truncated or
+      # mis-pasted key would otherwise waste the whole Rust compile. Sign a throwaway
+      # file here to reject a broken key while the job is still cheap.
+      - name: Validate updater signing key
+        if: steps.updater.outputs.enabled == 'true'
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          $probe = Join-Path $env:RUNNER_TEMP "signing-key-probe.txt"
+          [System.IO.File]::WriteAllText($probe, "dbx updater signing key probe", (New-Object System.Text.UTF8Encoding($false)))
+          pnpm tauri signer sign $probe
+          if (-not (Test-Path "$probe.sig")) { throw "TAURI_SIGNING_PRIVATE_KEY was rejected: signer produced no signature." }
+          Write-Host "Updater signing key accepted."
+
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@1.97.1
 
