@@ -77,6 +77,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   /* Aliases for legacy MQ panel styles (used across components/mq/*). */
   --color-error: var(--destructive);
   --color-error-bg: color-mix(in srgb, var(--destructive) 10%, transparent);
@@ -141,6 +142,9 @@
   --accent-foreground: rgb(23 23 23);
   --destructive: rgb(231 0 11);
   --destructive-rgb: 231, 0, 11;
+  /* Text on --destructive surfaces. Measured ≥ 4.5:1 against every palette's
+     light --destructive (worst case 4.74 on xcode). */
+  --destructive-foreground: rgb(255 255 255);
   --border: rgb(229 229 229);
   --input: rgb(229 229 229);
   --ring: rgb(161 161 161);
@@ -206,6 +210,10 @@
   --accent-foreground: rgb(232 234 239);
   --destructive: rgb(243 98 95);
   --destructive-rgb: 243, 98, 95;
+  /* Dark --destructive is a light red, so the readable glyph is ink, not
+     white. Measured ≥ 4.5:1 against every palette's dark --destructive
+     (worst case 5.80 on graphite). */
+  --destructive-foreground: rgb(10 10 10);
   --border: rgb(36 38 46);
   --input: rgb(42 45 54);
   --ring: rgb(120 126 140);
