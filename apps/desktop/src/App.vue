@@ -2079,6 +2079,8 @@ const savedSqlHistoryItems = computed(() => {
     };
   });
 });
+// SQL bodies already stored as snippets, so the WelcomeScreen recipes can render their saved state.
+const savedSnippetBodies = computed(() => settingsStore.editorSettings.snippets.map((snippet) => snippet.body));
 const saveSqlFolders = computed(() => {
   const folderById = new Map(savedSqlStore.allFolders.map((folder) => [folder.id, folder]));
   const pathForFolder = (folderId: string) => {
@@ -4017,6 +4019,23 @@ async function openSavedSqlFromWelcome(fileId: string) {
   if (openedConnectionId) connectionStore.activeConnectionId = openedConnectionId;
   void savedSqlStore.recordFileUsage(file.id);
   toast(t("welcome.fileOpened", { name: file.name }), 2000);
+}
+
+function saveWelcomeRecipeToSnippets(recipe: { title: string; prefix: string; body: string }) {
+  const snippets = settingsStore.editorSettings.snippets;
+  if (snippets.some((snippet) => snippet.body === recipe.body)) {
+    toast(`"${recipe.title}" is already in your Snippets`, 2500);
+    return;
+  }
+  // normalizeSqlSnippets drops later entries that reuse a prefix, so a collision
+  // must be resolved here or the saved snippet would silently disappear.
+  const usedPrefixes = new Set(snippets.map((snippet) => snippet.prefix));
+  let prefix = recipe.prefix;
+  for (let suffix = 2; usedPrefixes.has(prefix); suffix += 1) prefix = `${recipe.prefix}${suffix}`;
+  settingsStore.updateEditorSettings({
+    snippets: [...snippets, { id: uuid(), label: recipe.title, prefix, body: recipe.body, enabled: true }],
+  });
+  toast(`Saved "${recipe.title}" to Snippets — type ${prefix} to insert it`, 3000);
 }
 
 function tableTargetFromActiveTab(table: string | SqlObjectNavigationTarget, context?: SqlObjectNavigationContext) {
@@ -6558,8 +6577,10 @@ onUnmounted(() => {
                         :welcome-page-mode="welcomePageMode"
                         :app-version="appVersion"
                         :can-new-query="canCreateNewQuery"
+                        :saved-recipe-bodies="savedSnippetBodies"
                         @open-connection-query="openConnectionQuery"
                         @open-saved-sql="openSavedSqlFromWelcome"
+                        @save-recipe="saveWelcomeRecipeToSnippets"
                         @new-connection="showConnectionDialog = true"
                         @new-query="newQuery"
                         @show-history="openRightSidebarPanel('history')"

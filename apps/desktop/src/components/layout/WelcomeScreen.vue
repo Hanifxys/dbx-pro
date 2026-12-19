@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { ArrowRight, Check, Copy, Download, FileCode2, FilePlus2, Plus, Settings2 } from "@lucide/vue";
+import { ArrowRight, BookmarkPlus, Check, Copy, Download, FileCode2, FilePlus2, Plus, Settings2 } from "@lucide/vue";
 import { copyToClipboard } from "@/lib/common/clipboard";
 import DatabaseIcon from "@/components/icons/DatabaseIcon.vue";
 import AppLogo from "@/components/icons/AppLogo.vue";
@@ -23,13 +23,15 @@ export interface WelcomeSavedSqlHistoryItem {
   openCount?: number;
 }
 
-defineProps<{
+const props = defineProps<{
   connectionStats: { total: number; connected: number; types: number };
   recentConnections: ConnectionConfig[];
   savedSqlHistoryItems: WelcomeSavedSqlHistoryItem[];
   welcomePageMode: WelcomePageMode;
   appVersion: string;
   canNewQuery: boolean;
+  /** SQL bodies already stored as snippets, so a saved recipe can render its saved state. */
+  savedRecipeBodies?: string[];
 }>();
 
 const emit = defineEmits<{
@@ -43,6 +45,7 @@ const emit = defineEmits<{
   "open-mcp-guide": [];
   "open-website": [];
   "open-settings": [];
+  "save-recipe": [recipe: { title: string; prefix: string; body: string }];
 }>();
 
 type ImportSource = "dbx" | "navicat" | "dbeaver" | "datagrip" | "sqlark" | "rdm" | "another-redis";
@@ -77,27 +80,37 @@ const SQL_PRO_RECIPES = [
     id: "pg-largest-tables",
     title: "Largest Tables & Size",
     tag: "PG",
+    prefix: "pgsize",
     sql: `SELECT schemaname, tablename,\n       pg_size_pretty(pg_total_relation_size(quote_ident(schemaname) || '.' || quote_ident(tablename))) AS total_size\nFROM pg_tables\nWHERE schemaname NOT IN ('pg_catalog', 'information_schema')\nORDER BY pg_total_relation_size(quote_ident(schemaname) || '.' || quote_ident(tablename)) DESC\nLIMIT 20;`,
   },
   {
     id: "pg-active-locks",
     title: "Active Queries & Locks",
     tag: "PG",
+    prefix: "pglocks",
     sql: `SELECT pid, usename, state, now() - query_start AS duration, left(query, 120) AS query\nFROM pg_stat_activity\nWHERE state <> 'idle'\nORDER BY duration DESC;`,
   },
   {
     id: "safe-tx-update",
     title: "Safe Update Template",
     tag: "ALL",
+    prefix: "safetx",
     sql: `BEGIN;\n-- Step 1: verify rows first\nSELECT * FROM your_table WHERE id = 123;\n-- Step 2: run change\nUPDATE your_table SET status = 'new_value' WHERE id = 123;\n-- Step 3: inspect, then COMMIT or ROLLBACK\nROLLBACK;`,
   },
   {
     id: "cte-window-dedup",
     title: "Find Duplicates (CTE + Window)",
     tag: "ALL",
+    prefix: "dupes",
     sql: `WITH ranked AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY email ORDER BY created_at DESC) AS rn\n  FROM your_table\n)\nSELECT * FROM ranked WHERE rn > 1;`,
   },
 ] as const;
+
+const savedRecipeBodies = computed(() => new Set(props.savedRecipeBodies ?? []));
+
+function isRecipeSaved(sql: string): boolean {
+  return savedRecipeBodies.value.has(sql);
+}
 
 const copiedRecipeId = ref<string | null>(null);
 let recipeResetTimer: ReturnType<typeof setTimeout> | null = null;
@@ -285,14 +298,14 @@ async function copyRecipe(id: string, sql: string) {
       <section class="mt-7">
         <div class="mb-2 flex items-center justify-between gap-4">
           <h2 class="text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">Pro SQL Quick Recipes</h2>
-          <span class="text-[11px] text-muted-foreground/65">Click to copy · Save favorites in Settings → Snippets</span>
+          <span class="text-[11px] text-muted-foreground/65">Click to copy · Save adds it to your Snippets playbook</span>
         </div>
         <div class="overflow-hidden rounded-[6px] border border-border/70 bg-[var(--dbx-chrome)]/40 divide-y divide-border/50">
-          <button v-for="recipe in SQL_PRO_RECIPES" :key="recipe.id" type="button" class="group flex w-full min-w-0 items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-accent/45" @click="copyRecipe(recipe.id, recipe.sql)">
-            <span class="flex min-w-0 items-center gap-2.5">
+          <div v-for="recipe in SQL_PRO_RECIPES" :key="recipe.id" class="group flex w-full min-w-0 items-center justify-between gap-3 px-3 py-2 transition-colors hover:bg-accent/45">
+            <button type="button" class="flex min-w-0 flex-1 items-center gap-2.5 text-left" @click="copyRecipe(recipe.id, recipe.sql)">
               <FileCode2 class="h-3.5 w-3.5 shrink-0 text-muted-foreground/75" />
               <span class="truncate text-[12.5px] font-medium tracking-[-0.01em] text-foreground">{{ recipe.title }}</span>
-            </span>
+            </button>
             <span class="flex shrink-0 items-center gap-2">
               <span class="rounded-[4px] border border-border/60 bg-muted/35 dark:bg-white/[0.03] px-1.5 py-[1px] font-mono text-[9.5px] font-medium uppercase tracking-[0.06em] leading-[14px] text-muted-foreground/85">
                 {{ recipe.tag }}
@@ -304,8 +317,19 @@ async function copyRecipe(id: string, sql: string) {
                   {{ copiedRecipeId === recipe.id ? "Copied" : "Copy" }}
                 </span>
               </span>
+              <button
+                type="button"
+                class="inline-flex h-6 w-[66px] shrink-0 items-center justify-center gap-1 rounded-[4px] border border-border/70 text-[11px] font-medium text-muted-foreground transition-colors hover:border-border hover:text-foreground disabled:cursor-default disabled:border-transparent disabled:text-muted-foreground/70"
+                :disabled="isRecipeSaved(recipe.sql)"
+                :title="isRecipeSaved(recipe.sql) ? 'Already in your Snippets' : 'Save to Snippets'"
+                @click="emit('save-recipe', { title: recipe.title, prefix: recipe.prefix, body: recipe.sql })"
+              >
+                <Check v-if="isRecipeSaved(recipe.sql)" class="h-3 w-3 text-emerald-400" />
+                <BookmarkPlus v-else class="h-3 w-3" />
+                <span>{{ isRecipeSaved(recipe.sql) ? "Saved" : "Save" }}</span>
+              </button>
             </span>
-          </button>
+          </div>
         </div>
       </section>
 
